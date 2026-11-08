@@ -1,10 +1,8 @@
 package gitlet;
 
 import java.io.File;
-import java.util.HashMap;
+import java.util.*;
 import java.text.SimpleDateFormat;
-import java.util.Locale;
-import java.util.List;
 
 import static gitlet.Utils.*;
 
@@ -257,6 +255,62 @@ public class Repository {
         if (!found){
             System.out.println("Found no commit with that message.");
         }
+    }
+
+
+    public static void status(){
+
+        System.out.println("=== Branches ===");
+
+        String currentBranch = getCurrentBranch();
+        List<String> branches = plainFilenamesIn(BRANCHES_DIR);
+
+        for (String branch : branches) {
+            if (branch.equals(currentBranch)) {
+                System.out.println("*" + branch);
+            } else {
+                System.out.println(branch);
+            }
+        }
+
+        System.out.println();
+
+        System.out.println("=== Staged Files ===");
+
+        Stage stage = loadStage();
+        HashMap<String, String> additions = stage.getAdditions();
+
+        TreeSet<String> sortedFiles =
+                new TreeSet<>(additions.keySet());
+
+// TODO: 遍历 sortedFiles，逐行输出文件名
+        for (String files: sortedFiles){
+            System.out.println(files);
+        }
+
+        System.out.println();
+
+
+
+        System.out.println("=== Removed Files ===");
+
+// 1. 获取 stage 的 removal 集合
+        HashSet<String> removal = stage.getRemoval();
+
+// 2. 使用 TreeSet 按字典序排序
+        TreeSet<String> removals = new TreeSet<>(removal);
+
+// 3. 使用增强 for 循环输出文件名
+        for (String removalName: removals){
+            System.out.println(removalName);
+        }
+
+        System.out.println();
+
+        System.out.println("=== Modifications Not Staged For Commit ===");
+        System.out.println();
+        System.out.println("=== Untracked Files ===");
+        System.out.println();
     }
 
     private static String getCurrentBranch(){

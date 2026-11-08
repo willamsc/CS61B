@@ -135,6 +135,25 @@ public class Main {
                 // 3. 调用 Repository.find()
                 Repository.find(args[1]);
                 break;
+
+            case "status":
+                // 1. 检查仓库是否初始化
+                if (!Repository.GITLET_DIR.exists()) {
+                    System.out.println(
+                            "Not in an initialized Gitlet directory."
+                    );
+                    return;
+                }
+                // 2. 检查参数数量是否等于 1
+                if (args.length != 1){
+                    System.out.println("Incorrect operands.");
+                    return;
+                }
+
+                // 3. 调用 Repository.status()
+                Repository.status();
+
+                break;
             default:
                 System.out.println(
                         "No command with that name exists."
