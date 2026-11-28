@@ -313,6 +313,143 @@ public class Repository {
         System.out.println();
     }
 
+
+    public static void checkoutFile(String fileName) {
+        // 1. 获取当前 Commit
+        Commit commit = getCurrentCommit();
+
+        // 2. 调用 restoreFile() 恢复指定文件
+        restoreFile(commit,fileName);
+    }
+
+    public static void checkoutFileFromCommit(
+            String commitId, String fileName) {
+
+        String fullId = resolveCommitId(commitId);
+
+        if (fullId == null) {
+            System.out.println("No commit with that id exists.");
+            return;
+        }
+
+
+        // 1. 根据 commitId 读取 Commit
+        Commit commit = getCommitById(fullId);
+
+        // 2. 调用 restoreFile() 恢复文件
+        restoreFile(commit,fileName);
+    }
+
+
+    public static void checkoutBranch(String branchName) {
+        File branchFile = join(BRANCHES_DIR, branchName);
+
+        // 检查分支是否存在
+        if (!branchFile.isFile()) {
+            System.out.println("No such branch exists.");
+            return;
+        }
+
+        // 检查当前分支是否就是需要切换的目标分支
+        String currentBranch = getCurrentBranch();
+
+        if (currentBranch.equals(branchName)) {
+            System.out.println("No need to checkout the current branch.");
+            return;
+        }
+
+        // 读取目标分支指向的 Commit ID
+        String targetCommitId = readContentsAsString(branchFile);
+
+        // 加载目标 Commit
+        Commit targetCommit = getCommitById(targetCommitId);
+
+
+        Commit currentCommit = getCurrentCommit();
+
+        HashMap<String, String> currentBlobs = currentCommit.getBlobs();
+
+        HashMap<String, String> targetBlobs = targetCommit.getBlobs();
+
+        for(String fileName : targetBlobs.keySet()){
+            File targetFile = join(CWD, fileName);
+
+            // TODO: 判断是否存在会被覆盖的未追踪文件
+            // TODO: 如果存在，输出错误信息并终止方法
+            if (targetFile.isFile() && !currentBlobs.containsKey(fileName)){
+                System.out.println("There is an untracked file in the way; delete it, or add and commit it first.");
+                return;
+            }
+        }
+
+        // 恢复目标commit的代码到当前工作目录
+        for (String fileName : targetBlobs.keySet()) {
+            restoreFile(targetCommit, fileName);
+        }
+
+        for (String fileName : currentBlobs.keySet()) {
+            // TODO: 判断目标 Commit 是否追踪该文件
+
+            // TODO: 如果没有追踪，则从工作目录删除该文件
+            if (!targetBlobs.containsKey(fileName)){
+                File file = join(CWD,fileName);
+                restrictedDelete(file);
+            }
+        }
+
+        // 将HEAD指向目标分支。
+        File headFile = Utils.join(GITLET_DIR, "HEAD");
+        Utils.writeContents(headFile, branchName);
+
+        //清空暂存区
+        saveStage(new Stage());
+
+    }
+
+
+    private static void restoreFile(Commit commit, String fileName) {
+        String blobId = commit.getBlobId(fileName);
+
+        if (blobId == null) {
+            System.out.println("File does not exist in that commit.");
+            return;
+        }
+
+        // 1. 根据 blobId 找到 .gitlet/blobs 中的文件
+        File blobFile = join(BLOBS_DIR,blobId);
+
+        // 2. 读取 Blob 保存的原始文件内容
+        byte[] content = readContents(blobFile);
+
+        // 1. 找到工作目录中的目标文件
+        File targetFile = join(CWD,fileName);
+
+        // 2. 将刚才读取的 content 写入目标文件
+        writeContents(targetFile,content);
+
+    }
+
+
+    private static String resolveCommitId(String prefix) {
+        List<String> commitIds = plainFilenamesIn(COMMITS_DIR);
+
+        String matchedId = null;
+
+        for (String fullId : commitIds) {
+            if (fullId.startsWith(prefix)) {
+                // 如果 matchedId 还没有值，就记录 fullId
+                if (matchedId == null){
+                    matchedId = fullId;
+                }else {
+                    // 发现第二个匹配项，说明前缀不唯一
+                    return null;
+                }
+            }
+        }
+
+        return matchedId;
+    }
+
     private static String getCurrentBranch(){
         /**读取HEAD指向的分支名称*/
        File currentBranch = join(GITLET_DIR,"HEAD");

@@ -154,6 +154,21 @@ public class Main {
                 Repository.status();
 
                 break;
+
+            case "checkout":
+                // 仓库初始化检查先参照其他命令
+
+                if (args.length == 3 && args[1].equals("--")) {
+                    Repository.checkoutFile(args[2]);
+                } else if (args.length == 2 ) {
+                    
+                } else if (args.length == 4 && args[2].equals("--")) {
+                    Repository.checkoutFileFromCommit(args[1],args[3]);
+                } else {
+                    System.out.println("Incorrect operands.");
+                }
+
+                break;
             default:
                 System.out.println(
                         "No command with that name exists."
