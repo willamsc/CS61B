@@ -406,6 +406,23 @@ public class Repository {
 
     }
 
+    public static void branch(String branchName){
+
+        // 获取分支文件存放路径
+        File branchFile = join(BRANCHES_DIR,branchName);
+        // 检查同名分支是否存在
+        if(branchFile.isFile()){
+            System.out.println("A branch with that name already exists.");
+            return;
+        }
+
+        //获得当前 commit ID
+        // 将当前commit ID 添加到分支文件。
+        String currentCommitId = getCurrentCommitId();
+        writeContents(branchFile, currentCommitId);
+
+    }
+
 
     private static void restoreFile(Commit commit, String fileName) {
         String blobId = commit.getBlobId(fileName);
