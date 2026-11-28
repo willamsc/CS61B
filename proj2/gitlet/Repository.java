@@ -423,6 +423,25 @@ public class Repository {
 
     }
 
+    public static void rmBranch(String branchName) {
+        // 1. 检查目标分支是否存在
+        File targetBranch = join(BRANCHES_DIR,branchName);
+        if (!targetBranch.isFile()){
+            System.out.println("A branch with that name does not exist.");
+            return;
+        }
+
+        // 2. 检查目标分支是否为当前分支
+        File currentBranch = join(BRANCHES_DIR,getCurrentBranch());
+        if (currentBranch.equals(targetBranch)){
+            System.out.println("Cannot remove the current branch.");
+            return;
+        }
+
+        // 3. 删除目标分支文件
+        targetBranch.delete();
+    }
+
 
     private static void restoreFile(Commit commit, String fileName) {
         String blobId = commit.getBlobId(fileName);
