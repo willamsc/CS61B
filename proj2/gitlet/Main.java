@@ -169,6 +169,24 @@ public class Main {
                 }
 
                 break;
+
+            case "branch":
+                if (args.length != 2) {
+                    System.out.println("Incorrect operands.");
+                    return;
+                }
+
+                Repository.branch(args[1]);
+                break;
+
+            case "rm-branch":
+                if (args.length != 2) {
+                    System.out.println("Incorrect operands.");
+                    return;
+                }
+
+                Repository.rmBranch(args[1]);
+                break;
             default:
                 System.out.println(
                         "No command with that name exists."
