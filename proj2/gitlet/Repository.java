@@ -443,6 +443,49 @@ public class Repository {
     }
 
 
+    public static void reset(String commitId) {
+
+        String fullCommitId = resolveCommitId(commitId);
+        if (fullCommitId == null) {
+            System.out.println("No commit with that id exists.");
+            return;
+        }
+
+        Commit targetCommit = getCommitById(fullCommitId);
+        Commit currentCommit = getCurrentCommit();
+
+        HashMap<String, String> currentBlobs = currentCommit.getBlobs();
+
+        HashMap<String, String> targetBlobs = targetCommit.getBlobs();
+
+        for (String fileName : targetBlobs.keySet()) {
+            File targetFile = join(CWD, fileName);
+
+            if (targetFile.isFile() && !currentBlobs.containsKey(fileName)) {
+                System.out.println("There is an untracked file in the way; delete it, or add and commit it first.");
+                return;
+            }
+        }
+
+        for (String fileName : targetBlobs.keySet()) {
+            restoreFile(targetCommit, fileName);
+        }
+
+        for (String fileName : currentBlobs.keySet()) {
+            if (!targetBlobs.containsKey(fileName)) {
+                File file = join(CWD, fileName);
+                restrictedDelete(file);
+            }
+        }
+
+        String currentBranch = getCurrentBranch();
+        File branchFile = join(BRANCHES_DIR, currentBranch);
+        writeContents(branchFile, fullCommitId);
+
+        saveStage(new Stage());
+    }
+
+
     private static void restoreFile(Commit commit, String fileName) {
         String blobId = commit.getBlobId(fileName);
 

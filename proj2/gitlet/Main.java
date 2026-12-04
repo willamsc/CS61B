@@ -187,6 +187,13 @@ public class Main {
 
                 Repository.rmBranch(args[1]);
                 break;
+            case "reset":
+                if (args.length != 2) {
+                    System.out.println("Incorrect operands.");
+                    return;
+                }
+                Repository.reset(args[1]);
+                break;
             default:
                 System.out.println(
                         "No command with that name exists."
