@@ -33,7 +33,7 @@ public class Commit implements Serializable {
     /* TODO: fill in the rest of this class. */
     // 专门提供给 initialCommit 的构造方法。
     public Commit(){
-        this.message = "initial message";
+        this.message = "initial commit";
         this.parentId = null;
         this.secondParentId = null;
         this.timeStamp = new Date(0);
@@ -52,6 +52,20 @@ public class Commit implements Serializable {
         this.timeStamp = new Date();
         this.secondParentId = null;
 
+    }
+
+    // 给传入 secondParentId 的 commit 提供的初始化方法。
+    public Commit(
+            String message,
+            String parentId,
+            String secondParentId,
+            HashMap<String, String> newBlobs
+    ) {
+        this.message = message;
+        this.parentId = parentId;
+        this.blobs = new HashMap<>(newBlobs);
+        this.timeStamp = new Date();
+        this.secondParentId = secondParentId;
     }
 
     // 生成commit id 以区分每一次 commit
@@ -82,5 +96,9 @@ public class Commit implements Serializable {
     public Date getTimestamp() {
         // 返回当前 Commit 的提交时间
         return new Date(this.timeStamp.getTime());
+    }
+
+    public String getSecondParentId(){
+        return secondParentId;
     }
 }

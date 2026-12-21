@@ -314,6 +314,92 @@ public class Repository {
     }
 
 
+    public static void merge(String branchName){
+        // 1.检查暂存区是否为空
+        Stage stage = loadStage();
+
+        if (!stage.getAdditions().isEmpty() || !stage.getRemoval().isEmpty()){
+            System.out.println("You have uncommitted changes.");
+            return;
+        }
+        //2. 检查目标分支是否存在
+        File targetBranch = join(BRANCHES_DIR,branchName);
+        if (!targetBranch.exists()){
+            System.out.println("A branch with that name does not exist.");
+            return;
+        }
+        //3. 检查目标分支是否合并自身分支
+        String currentBranch = getCurrentBranch();
+
+        if (currentBranch.equals(branchName)){
+            System.out.println("Cannot merge a branch with itself.");
+            return;
+        }
+
+        // 获取三方合并所需要的 commit
+        String currentCommitId = getCurrentCommit().getId();
+        String targetCommitId =readContentsAsString(targetBranch);
+        String splitCommitId = findSplitPoint(currentCommitId,targetCommitId);
+
+
+    }
+
+// merge 的工具方法
+
+// 寻找父节点
+    private static HashSet<String> getAncestors(String commitId){
+        HashSet<String> ancestors = new HashSet<>();
+        collectAncestors(commitId,ancestors);
+        return ancestors;
+    }
+
+    //辅助函数，具体寻找父节点。
+    private static void collectAncestors(String commitId,HashSet<String> ancestors){
+        // 1、递归的终止条件
+        if(commitId == null || ancestors.contains(commitId)){
+            return;
+        }
+
+        // 将当前的 commitId 加入 ancestors
+        ancestors.add(commitId);
+
+        // 获取当前的commit 对象
+        Commit currentCommit = getCommitById(commitId);
+
+        //递归访问第一父节点
+        collectAncestors(currentCommit.getParentId(),ancestors);
+
+        //递归访问第二父节点
+        collectAncestors(currentCommit.getSecondParentId(),ancestors);
+    }
+
+    private static String findSplitPoint(String currentCommitId,String targetCommitId){
+        HashSet<String> currentAncestors = getAncestors(currentCommitId);
+        HashSet<String> targetAncestors = getAncestors(targetCommitId);
+
+        HashSet<String> commonAncestors = new HashSet<>();
+
+        // TODO: 找出所有共同祖先
+        for(String commit : currentAncestors){
+            if (targetAncestors.contains(commit)){
+                commonAncestors.add(commit);
+            }
+        }
+        // TODO: 从共同祖先中筛选出分叉点
+        HashSet<String> candidates = new HashSet<>(commonAncestors);
+
+        for (String commitId:commonAncestors){
+            HashSet<String> ancestors = getAncestors(commitId);
+
+            // 1. 将 ancestors 转换为严格祖先集合
+            ancestors.remove(commitId);
+            // 2. 从 candidates 中删除这些严格祖先
+            candidates.removeAll(ancestors);
+        }
+
+        return candidates.iterator().next();
+    }
+
     public static void checkoutFile(String fileName) {
         // 1. 获取当前 Commit
         Commit commit = getCurrentCommit();
