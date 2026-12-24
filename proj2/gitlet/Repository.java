@@ -1,6 +1,7 @@
 package gitlet;
 
 import java.io.File;
+import java.sql.Blob;
 import java.util.*;
 import java.text.SimpleDateFormat;
 
@@ -314,6 +315,8 @@ public class Repository {
     }
 
 
+    // merge 方法
+
     public static void merge(String branchName){
         // 1.检查暂存区是否为空
         Stage stage = loadStage();
@@ -336,15 +339,146 @@ public class Repository {
             return;
         }
 
-        // 获取三方合并所需要的 commit
-        String currentCommitId = getCurrentCommit().getId();
+        // 获取三方合并所需要的 commitId
+        String currentCommitId = getCurrentCommitId();
         String targetCommitId =readContentsAsString(targetBranch);
         String splitCommitId = findSplitPoint(currentCommitId,targetCommitId);
+
+
+        // 根据已有的三个commitId 获取对应的commit 对象
+        Commit currentCommit = getCommitById(currentCommitId);
+        Commit targetCommit = getCommitById(targetCommitId);
+        Commit splitCommit = getCommitById(splitCommitId);
+
+        // 5. 判断目标分支是否为当前分支的祖先
+        if (targetCommitId.equals(splitCommitId)) {
+            System.out.println("Given branch is an ancestor of the current branch.");
+            return;
+        }
+
+        if (currentCommitId.equals(splitCommitId)) {
+            // Fast-forward 处理逻辑
+
+            // 1. 检查未追踪文件冲突
+            if (hasUntrackedConflict(currentCommit.getBlobs().keySet(),targetCommit.getBlobs().keySet())){
+                System.out.println("There is an untracked file in the way; delete it, or add and commit it first.");
+                return;
+            }
+
+            // 2. 切换到目标分支
+            checkoutBranch(branchName);
+
+            // 3. 输出快进成功信息
+            System.out.println("Current branch fast-forwarded.");
+
+            // 4. 结束 merge
+            return;
+        }
+
+        // 三方文件合并。
+         HashMap<String,String> currentBlobs = currentCommit.getBlobs();
+         HashMap<String,String> targetBlobs = targetCommit.getBlobs();
+        HashMap<String,String> splitBlobs = splitCommit.getBlobs();
+
+            //1、把三个 commit 中所有的文件集合合并到一个大集合中
+        HashSet<String> allFiles = new HashSet<>();
+        allFiles.addAll(currentBlobs.keySet());
+        allFiles.addAll(targetBlobs.keySet());
+        allFiles.addAll(splitBlobs.keySet());
+
+        // 记录本次 merge 是否有冲突
+        boolean hasConflict = false;
+
+        for (String fileName : allFiles) {
+            // 获取文件在三个 Commit 中的 Blob ID
+
+            String splitBlobId = splitBlobs.get(fileName);
+            String currentBlobId = currentBlobs.get(fileName);
+            String targetBlobId = targetBlobs.get(fileName);
+
+
+
+            // 当前分支是否改变了文件
+            boolean currentChanged = !Objects.equals(currentBlobId,splitBlobId);
+
+            // 目标分支是否改变了文件
+            boolean targetChanged = !Objects.equals(targetBlobId,splitBlobId);
+
+            // 两个分支的文件状态是否相同
+            boolean sameResult = Objects.equals(currentBlobId,targetBlobId);
+
+            if (!currentChanged && targetChanged) {
+                // 采用 Target 的文件状态
+                if (targetBlobId == null) {
+                    // 删除文件，并暂存删除
+                    rm(fileName);
+
+                } else {
+                    // 恢复目标版本，并暂存添加
+                    restoreFile(targetCommit,fileName);
+                    add(fileName);
+
+                }
+            }else if (currentChanged && targetChanged && !sameResult){
+                writeConflictFile(currentBlobId, targetBlobId, fileName);
+                hasConflict = true;
+            }
+        }
+
+
+        if (hasConflict){
+            System.out.println("Encountered a merge conflict.");
+        }
 
 
     }
 
 // merge 的工具方法
+    /**
+     * 生成包含两个分支内容及冲突标记的文件，
+     * 将其写入工作目录并暂存。
+     *
+     * @param currentBlobId 当前分支的 Blob ID，可为 null
+     * @param targetBlobId 目标分支的 Blob ID，可为 null
+     * @param fileName 发生合并冲突的文件名
+     */
+private static void writeConflictFile(
+        String currentBlobId,
+        String targetBlobId,
+        String fileName
+) {
+
+        // 读取blob 中的内容
+        String currentContent = readBlobContent(currentBlobId);
+        String targetContent = readBlobContent(targetBlobId);
+
+        // 拼接冲突文件内容
+        String conflictContent = "<<<<<<< HEAD\n"
+                + currentContent
+                + "=======\n"
+                + targetContent
+                + ">>>>>>>\n";
+
+        // 将冲突内容写入工作目录
+        File targetFile = join(CWD,fileName);
+        writeContents(targetFile,conflictContent);
+        // 暂存冲突文件
+        add(fileName);
+}
+
+    /**
+     * 根据 Blob ID 读取文件内容。
+     *
+     * @param blobId 文件对应的 Blob ID
+     * @return Blob 保存的文件内容；若 Blob ID 为 null，则返回空字符串
+     */
+    private static String readBlobContent(String blobId) {
+        if (blobId == null){
+            return "";
+        }
+        File file = join(BLOBS_DIR,blobId);
+        return readContentsAsString(file);
+    }
 
 // 寻找父节点
     private static HashSet<String> getAncestors(String commitId){
@@ -457,15 +591,9 @@ public class Repository {
 
         HashMap<String, String> targetBlobs = targetCommit.getBlobs();
 
-        for(String fileName : targetBlobs.keySet()){
-            File targetFile = join(CWD, fileName);
-
-            // TODO: 判断是否存在会被覆盖的未追踪文件
-            // TODO: 如果存在，输出错误信息并终止方法
-            if (targetFile.isFile() && !currentBlobs.containsKey(fileName)){
-                System.out.println("There is an untracked file in the way; delete it, or add and commit it first.");
-                return;
-            }
+        if (hasUntrackedConflict(currentBlobs.keySet(),targetBlobs.keySet())) {
+            System.out.println("There is an untracked file in the way; delete it, or add and commit it first.");
+            return;
         }
 
         // 恢复目标commit的代码到当前工作目录
@@ -544,13 +672,9 @@ public class Repository {
 
         HashMap<String, String> targetBlobs = targetCommit.getBlobs();
 
-        for (String fileName : targetBlobs.keySet()) {
-            File targetFile = join(CWD, fileName);
-
-            if (targetFile.isFile() && !currentBlobs.containsKey(fileName)) {
-                System.out.println("There is an untracked file in the way; delete it, or add and commit it first.");
-                return;
-            }
+        if (hasUntrackedConflict(currentBlobs.keySet(), targetBlobs.keySet())) {
+            System.out.println("There is an untracked file in the way; delete it, or add and commit it first.");
+            return;
         }
 
         for (String fileName : targetBlobs.keySet()) {
@@ -661,6 +785,37 @@ public class Repository {
 
         System.out.println(commit.getMessage());
         System.out.println();
+    }
+
+
+    /**
+     * 检查即将写入工作目录的文件是否会覆盖未追踪文件。
+     *
+     * @param trackedFiles 当前 Commit 追踪的文件名集合
+     * @param filesToWrite 即将写入工作目录的文件名集合
+     * @return 如果存在未追踪文件冲突则返回 true，否则返回 false
+     */
+    private static boolean hasUntrackedConflict(
+            Set<String> trackedFiles,
+            Set<String> filesToWrite
+    ) {
+
+        // 1. 遍历即将写入的文件
+        for (String fileName:filesToWrite){
+
+            // 2. 获取对应的工作目录文件
+            File targetFile = join(CWD,fileName);
+
+            // 3. 判断是否存在未追踪文件冲突
+            if (targetFile.isFile() && !trackedFiles.contains(fileName)){
+
+                // 4. 如果存在冲突，返回 true
+                return true;
+            }
+        }
+
+        // 5. 所有文件检查完毕后，返回 false
+        return false;
     }
 
 
