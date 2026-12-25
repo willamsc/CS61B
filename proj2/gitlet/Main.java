@@ -102,6 +102,7 @@ public class Main {
 
                 // 3. 调用 Repository.log()
                 Repository.log();
+                break;
             case "global-log":
                 // 1. 检查仓库是否初始化
 
@@ -193,6 +194,14 @@ public class Main {
                     return;
                 }
                 Repository.reset(args[1]);
+                break;
+            case "merge":
+                if (args.length != 2) {
+                    System.out.println("Incorrect operands.");
+                    return;
+                }
+
+                Repository.merge(args[1]);
                 break;
             default:
                 System.out.println(
