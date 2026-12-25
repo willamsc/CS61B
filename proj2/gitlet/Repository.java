@@ -717,8 +717,8 @@ public class Repository {
         HashMap<String, String> targetBlobs = targetCommit.getBlobs();
 
         if (hasUntrackedConflict(currentBlobs.keySet(), targetBlobs.keySet())) {
-            System.out.println("There is an untracked file in the way; " +
-                    "delete it, or add and commit it first.");
+            System.out.println("There is an untracked file in the way; "
+                    + "delete it, or add and commit it first.");
             return;
         }
 
@@ -800,7 +800,7 @@ public class Repository {
 
         if (hasUntrackedConflict(currentBlobs.keySet(), targetBlobs.keySet())) {
             System.out.println("There is an untracked file in the way; "
-            + "delete it, or add and commit it first.");
+                + "delete it, or add and commit it first.");
             return;
         }
 
