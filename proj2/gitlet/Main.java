@@ -12,7 +12,7 @@ public class Main {
      * <COMMAND> <OPERAND1> <OPERAND2> ...
      */
     public static void main(String[] args) {
-        // TODO: what if args is empty?
+        //  what if args is empty?
         if (args.length == 0) {
             System.out.println("Please enter a command.");
             return;
@@ -22,11 +22,11 @@ public class Main {
 
         switch (firstArg) {
             case "init":
-                // TODO: handle the `init` command
+                //  handle the `init` command
                 Repository.init();
                 break;
             case "add":
-                // TODO: handle the `add [filename]` command
+                //  handle the `add [filename]` command
                 if (!Repository.GITLET_DIR.exists()) {
                     System.out.println(
                             "Not in an initialized Gitlet directory."
@@ -41,7 +41,7 @@ public class Main {
                 }
                 Repository.add(args[1]);
                 break;
-            // TODO: FILL THE REST IN
+            //  FILL THE REST IN
             case "commit":
                 // 检查仓库是否初始化
                 if (!Repository.GITLET_DIR.exists()) {
@@ -207,6 +207,42 @@ public class Main {
 
                 Repository.merge(args[1]);
                 break;
+            case "add-remote":
+                if (args.length != 3) {
+                    System.out.println("Incorrect operands.");
+                    return;
+                }
+                Remotes.add(args[1], args[2]);
+                break;
+            case "rm-remote":
+                if (args.length != 2) {
+                    System.out.println("Incorrect operands.");
+                    return;
+                }
+                Remotes.remove(args[1]);
+                break;
+            case "push":
+                if (args.length != 3) {
+                    System.out.println("Incorrect operands.");
+                    return;
+                }
+                Remotes.push(args[1], args[2]);
+                break;
+            case "fetch":
+                if (args.length != 3) {
+                    System.out.println("Incorrect operands.");
+                    return;
+                }
+                Remotes.fetch(args[1], args[2]);
+                break;
+            case "pull":
+                if (args.length != 3) {
+                    System.out.println("Incorrect operands.");
+                    return;
+                }
+                Remotes.pull(args[1], args[2]);
+                break;
+
             default:
                 System.out.println(
                         "No command with that name exists."

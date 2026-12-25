@@ -23,7 +23,7 @@ public class Stage implements Serializable {
     }
 
     public void unStage(String fileName) {
-        // TODO: 从 additions 中删除指定文件的记录
+        //  从 additions 中删除指定文件的记录
         this.additions.remove(fileName);
     }
 

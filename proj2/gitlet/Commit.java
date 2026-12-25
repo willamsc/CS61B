@@ -1,21 +1,21 @@
 package gitlet;
 
-// TODO: any imports you need here
+//  any imports you need here
 
 import java.io.Serializable;
-import java.util.Date; // TODO: You'll likely use this in this class
+import java.util.Date; //  You'll likely use this in this class
 import java.util.HashMap;
 
 /**
  * Represents a gitlet commit object.
- *  TODO: It's a good idea to give a description here of what else this Class
+ *   It's a good idea to give a description here of what else this Class
  *  does at a high level.
  *
  * @author willamsc
  */
 public class Commit implements Serializable {
     /**
-     * TODO: add instance variables here.
+     *  add instance variables here.
      *
      * List all instance variables of the Commit class here with a useful
      * comment above them describing what that variable represents and how that
@@ -33,7 +33,7 @@ public class Commit implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    /* TODO: fill in the rest of this class. */
+    /*  fill in the rest of this class. */
     // 专门提供给 initialCommit 的构造方法。
     public Commit() {
         this.message = "initial commit";
