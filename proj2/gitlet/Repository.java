@@ -9,11 +9,12 @@ import static gitlet.Utils.*;
 
 // TODO: any imports you need here
 
-/** Represents a gitlet repository.
+/**
+ * Represents a gitlet repository.
  *  TODO: It's a good idea to give a description here of what else this Class
  *  does at a high level.
  *
- *  @author wiilamsc
+ * @author wiilamsc
  */
 public class Repository {
     /**
@@ -35,11 +36,11 @@ public class Repository {
 
     public static final File COMMITS_DIR = join(GITLET_DIR, "commits");
 
-    public static final File BRANCHES_DIR = join(GITLET_DIR,"branches");
+    public static final File BRANCHES_DIR = join(GITLET_DIR, "branches");
 
-    public static final File BLOBS_DIR = join(GITLET_DIR,"blobs");
+    public static final File BLOBS_DIR = join(GITLET_DIR, "blobs");
 
-    public static final File STAGE_FILE = join(GITLET_DIR,"stage");
+    public static final File STAGE_FILE = join(GITLET_DIR, "stage");
 
     /* TODO: fill in the rest of this class. */
     public static void init() {
@@ -62,30 +63,30 @@ public class Repository {
         saveCommit(initialCommit);
 
         // 创建 master 并将其保存下来
-        File masterFile = Utils.join(BRANCHES_DIR,"master");
-        Utils.writeContents(masterFile,initialCommit.getId());
+        File masterFile = Utils.join(BRANCHES_DIR, "master");
+        Utils.writeContents(masterFile, initialCommit.getId());
 
         // 创建 HEAD 并保存下来
-        File headFile = Utils.join(GITLET_DIR,"HEAD");
-        Utils.writeContents(headFile,"master");
+        File headFile = Utils.join(GITLET_DIR, "HEAD");
+        Utils.writeContents(headFile, "master");
 
         //创建 stage 并保存下来
         Stage stage = new Stage();
-        writeObject(STAGE_FILE,stage);
+        writeObject(STAGE_FILE, stage);
     }
 
     private static void saveCommit(Commit commit) {
         // TODO
         String commitId = commit.getId();
         File commitFile = Utils.join(COMMITS_DIR, commitId);
-        Utils.writeObject(commitFile,commit);
+        Utils.writeObject(commitFile, commit);
     }
 
     public static void add(String Filename) {
         /**
          1、检查目标文件是否存在*/
-        File targetFile = join(CWD,Filename);
-        if (!targetFile.isFile()){
+        File targetFile = join(CWD, Filename);
+        if (!targetFile.isFile()) {
             System.out.println("File does not exist.");
             return;
         }
@@ -99,44 +100,46 @@ public class Repository {
          * 实现保存blob文件
          * 1、先检查文件是否存在
          * 2、如果文件存在则保持原样，不存在则开始创建*/
-        File blobFile = join(BLOBS_DIR,blobId);
-        if (!blobFile.isFile()){
-            writeContents(blobFile,content);
+        File blobFile = join(BLOBS_DIR, blobId);
+        if (!blobFile.isFile()) {
+            writeContents(blobFile, content);
         }
 
         /**获取当前commit的blobId 和当前 add 的 blobId 做对比，如果两者相同则需要取消暂存，因为内容并没有发生改变，如果不同则需要把文件内容提交暂存区。*/
         Commit currentCommit = getCurrentCommit();
         String trackedBlobId = currentCommit.getBlobId(Filename);
         Stage stage = loadStage();
-        if (blobId.equals(trackedBlobId)){
+        if (blobId.equals(trackedBlobId)) {
             stage.unStage(Filename);
-        }else {
-            stage.add(Filename,blobId);
+        } else {
+            stage.add(Filename, blobId);
         }
         stage.unStageRemoval(Filename);
         saveStage(stage);
 
     }
 
-    /**commit 函数*/
-    public static void commit(String message){
+    /**
+     * commit 函数
+     */
+    public static void commit(String message) {
 
         // TODO: 检查 message 是否为空
         // 如果为空，输出错误信息并 return
-        if (message.trim().isEmpty()){
+        if (message.trim().isEmpty()) {
             System.out.println("Please enter a commit message.");
             return;
         }
 
         Stage stage = loadStage();
-        if (stage.isEmpty()){
+        if (stage.isEmpty()) {
             System.out.println("No changes added to the commit.");
             return;
         }
 
         /**获取父 commit 的blob*/
         Commit parentCommit = getCurrentCommit();
-        HashMap<String,String> newBlobs = parentCommit.getBlobs();
+        HashMap<String, String> newBlobs = parentCommit.getBlobs();
 
         newBlobs.putAll(stage.getAdditions());
 
@@ -146,35 +149,37 @@ public class Repository {
         }
 
         /**保存 当前commit*/
-        String parentId=getCurrentCommitId();
-        Commit newCommit = new Commit(message,parentId,newBlobs);
+        String parentId = getCurrentCommitId();
+        Commit newCommit = new Commit(message, parentId, newBlobs);
         saveCommit(newCommit);
 
         /**更新当前 branch 所指向的commit*/
         String currentBranch = getCurrentBranch();
-        File branchFile = join(BRANCHES_DIR,currentBranch);
+        File branchFile = join(BRANCHES_DIR, currentBranch);
 
-        String newCommitId =newCommit.getId();
-        writeContents(branchFile,newCommitId);
+        String newCommitId = newCommit.getId();
+        writeContents(branchFile, newCommitId);
 
         /**清除暂存区*/
         saveStage(new Stage());
     }
 
-    /**rm 方法*/
-    public static void rm(String fileName){
+    /**
+     * rm 方法
+     */
+    public static void rm(String fileName) {
 
         /** 加载暂存区和当前 commit */
         Stage stage = loadStage();
         Commit currentCommit = getCurrentCommit();
 
-        if (!stage.isStagedForAddition(fileName) && currentCommit.getBlobId(fileName)== null) {
+        if (!stage.isStagedForAddition(fileName) && currentCommit.getBlobId(fileName) == null) {
             System.out.println("No reason to remove the file.");
             return;
         }
 
         /**取消被删除文件在暂存区的添加暂存*/
-        if (stage.isStagedForAddition(fileName)){
+        if (stage.isStagedForAddition(fileName)) {
             stage.unStage(fileName);
         }
 
@@ -182,10 +187,10 @@ public class Repository {
          * 2、标记文件在下一次 Commit 中不再被追踪
          * 3、并将该文件从当前工作目录下删除*/
 
-        if (currentCommit.getBlobId(fileName)!= null){
+        if (currentCommit.getBlobId(fileName) != null) {
             stage.stageRemoval(fileName);
 
-            File targetFile = join(CWD,fileName);
+            File targetFile = join(CWD, fileName);
 
             // 使用 restrictedDelete 删除 targetFile
             restrictedDelete(targetFile);
@@ -218,37 +223,37 @@ public class Repository {
 
     public static Commit getCommitById(String commitId) {
         // 1. 根据 commitId 找到对应的文件
-        File commit = join(COMMITS_DIR,commitId);
+        File commit = join(COMMITS_DIR, commitId);
 
         // 2. 使用 readObject() 读取 Commit
-        Commit commitContent = readObject(commit,Commit.class);
+        Commit commitContent = readObject(commit, Commit.class);
 
         // 3. 返回 Commit 对象
         return commitContent;
     }
 
 
-    public static void find(String message){
+    public static void find(String message) {
         List<String> commitFiles = plainFilenamesIn(COMMITS_DIR);
 
         boolean found = false;
 
-        for (String commitId : commitFiles){
+        for (String commitId : commitFiles) {
             Commit commit = getCommitById(commitId);
 
-            if (commit.getMessage().equals(message)){
+            if (commit.getMessage().equals(message)) {
                 System.out.println(commitId);
                 found = true;
             }
         }
 
-        if (!found){
+        if (!found) {
             System.out.println("Found no commit with that message.");
         }
     }
 
 
-    public static void status(){
+    public static void status() {
 
         System.out.println("=== Branches ===");
 
@@ -274,12 +279,11 @@ public class Repository {
                 new TreeSet<>(additions.keySet());
 
 // TODO: 遍历 sortedFiles，逐行输出文件名
-        for (String files: sortedFiles){
+        for (String files : sortedFiles) {
             System.out.println(files);
         }
 
         System.out.println();
-
 
 
         System.out.println("=== Removed Files ===");
@@ -291,15 +295,45 @@ public class Repository {
         TreeSet<String> removals = new TreeSet<>(removal);
 
 // 3. 使用增强 for 循环输出文件名
-        for (String removalName: removals){
+        for (String removalName : removals) {
             System.out.println(removalName);
         }
 
         System.out.println();
 
         System.out.println("=== Modifications Not Staged For Commit ===");
+        HashMap<String, String> tracked = getCurrentCommit().getBlobs();
+        TreeSet<String> changes = new TreeSet<>();
+        for (String name : additions.keySet()) {
+            File working = join(CWD, name);
+            if (!working.isFile()) {
+                changes.add(name + " (deleted)");
+
+            } else if (!Utils.sha1(Utils.readContents(working)).equals(additions.get(name))) {
+                changes.add(name + " (modified)");
+            }
+        }
+        for (String name : tracked.keySet()) {
+            if (additions.containsKey(name) || removal.contains(name)) {
+                continue;
+            }
+            File working = join(CWD, name);
+            if (!working.isFile()) {
+                changes.add(name + " (deleted)");
+            } else if (!Utils.sha1(Utils.readContents(working)).equals(tracked.get(name))) {
+                changes.add(name + " (modified)");
+            }
+        }
+        for (String change : changes) {
+            System.out.println(change);
+        }
         System.out.println();
         System.out.println("=== Untracked Files ===");
+        for (String name : plainFilenamesIn(CWD)) {
+            if (!additions.containsKey(name) && (!tracked.containsKey(name) || removal.contains(name))) {
+                System.out.println(name);
+            }
+        }
         System.out.println();
     }
 
@@ -368,7 +402,7 @@ public class Repository {
                 return;
             }
 
-            checkoutBranch(branchName);
+            reset(targetCommitId);
 
             System.out.println("Current branch fast-forwarded.");
             return;
@@ -470,10 +504,6 @@ public class Repository {
         // 11. 重新加载暂存区
         Stage mergedStage = loadStage();
 
-        if (mergedStage.isEmpty()) {
-            System.out.println("No changes added to the commit.");
-            return;
-        }
 
         // 12. 根据当前 Commit 和暂存区构建新的文件快照
         HashMap<String, String> newBlobs = currentCommit.getBlobs();
@@ -515,19 +545,20 @@ public class Repository {
     }
 
 // merge 的工具方法
+
     /**
      * 生成包含两个分支内容及冲突标记的文件，
      * 将其写入工作目录并暂存。
      *
      * @param currentBlobId 当前分支的 Blob ID，可为 null
-     * @param targetBlobId 目标分支的 Blob ID，可为 null
-     * @param fileName 发生合并冲突的文件名
+     * @param targetBlobId  目标分支的 Blob ID，可为 null
+     * @param fileName      发生合并冲突的文件名
      */
-private static void writeConflictFile(
-        String currentBlobId,
-        String targetBlobId,
-        String fileName
-) {
+    private static void writeConflictFile(
+            String currentBlobId,
+            String targetBlobId,
+            String fileName
+    ) {
 
         // 读取blob 中的内容
         String currentContent = readBlobContent(currentBlobId);
@@ -541,11 +572,11 @@ private static void writeConflictFile(
                 + ">>>>>>>\n";
 
         // 将冲突内容写入工作目录
-        File targetFile = join(CWD,fileName);
-        writeContents(targetFile,conflictContent);
+        File targetFile = join(CWD, fileName);
+        writeContents(targetFile, conflictContent);
         // 暂存冲突文件
         add(fileName);
-}
+    }
 
     /**
      * 根据 Blob ID 读取文件内容。
@@ -554,24 +585,24 @@ private static void writeConflictFile(
      * @return Blob 保存的文件内容；若 Blob ID 为 null，则返回空字符串
      */
     private static String readBlobContent(String blobId) {
-        if (blobId == null){
+        if (blobId == null) {
             return "";
         }
-        File file = join(BLOBS_DIR,blobId);
+        File file = join(BLOBS_DIR, blobId);
         return readContentsAsString(file);
     }
 
-// 寻找父节点
-    private static HashSet<String> getAncestors(String commitId){
+    // 寻找父节点
+    private static HashSet<String> getAncestors(String commitId) {
         HashSet<String> ancestors = new HashSet<>();
-        collectAncestors(commitId,ancestors);
+        collectAncestors(commitId, ancestors);
         return ancestors;
     }
 
     //辅助函数，具体寻找父节点。
-    private static void collectAncestors(String commitId,HashSet<String> ancestors){
+    private static void collectAncestors(String commitId, HashSet<String> ancestors) {
         // 1、递归的终止条件
-        if(commitId == null || ancestors.contains(commitId)){
+        if (commitId == null || ancestors.contains(commitId)) {
             return;
         }
 
@@ -582,28 +613,28 @@ private static void writeConflictFile(
         Commit currentCommit = getCommitById(commitId);
 
         //递归访问第一父节点
-        collectAncestors(currentCommit.getParentId(),ancestors);
+        collectAncestors(currentCommit.getParentId(), ancestors);
 
         //递归访问第二父节点
-        collectAncestors(currentCommit.getSecondParentId(),ancestors);
+        collectAncestors(currentCommit.getSecondParentId(), ancestors);
     }
 
-    private static String findSplitPoint(String currentCommitId,String targetCommitId){
+    private static String findSplitPoint(String currentCommitId, String targetCommitId) {
         HashSet<String> currentAncestors = getAncestors(currentCommitId);
         HashSet<String> targetAncestors = getAncestors(targetCommitId);
 
         HashSet<String> commonAncestors = new HashSet<>();
 
         // TODO: 找出所有共同祖先
-        for(String commit : currentAncestors){
-            if (targetAncestors.contains(commit)){
+        for (String commit : currentAncestors) {
+            if (targetAncestors.contains(commit)) {
                 commonAncestors.add(commit);
             }
         }
         // TODO: 从共同祖先中筛选出分叉点
         HashSet<String> candidates = new HashSet<>(commonAncestors);
 
-        for (String commitId:commonAncestors){
+        for (String commitId : commonAncestors) {
             HashSet<String> ancestors = getAncestors(commitId);
 
             // 1. 将 ancestors 转换为严格祖先集合
@@ -620,7 +651,7 @@ private static void writeConflictFile(
         Commit commit = getCurrentCommit();
 
         // 2. 调用 restoreFile() 恢复指定文件
-        restoreFile(commit,fileName);
+        restoreFile(commit, fileName);
     }
 
     public static void checkoutFileFromCommit(
@@ -638,7 +669,7 @@ private static void writeConflictFile(
         Commit commit = getCommitById(fullId);
 
         // 2. 调用 restoreFile() 恢复文件
-        restoreFile(commit,fileName);
+        restoreFile(commit, fileName);
     }
 
 
@@ -672,7 +703,7 @@ private static void writeConflictFile(
 
         HashMap<String, String> targetBlobs = targetCommit.getBlobs();
 
-        if (hasUntrackedConflict(currentBlobs.keySet(),targetBlobs.keySet())) {
+        if (hasUntrackedConflict(currentBlobs.keySet(), targetBlobs.keySet())) {
             System.out.println("There is an untracked file in the way; delete it, or add and commit it first.");
             return;
         }
@@ -686,8 +717,8 @@ private static void writeConflictFile(
             // TODO: 判断目标 Commit 是否追踪该文件
 
             // TODO: 如果没有追踪，则从工作目录删除该文件
-            if (!targetBlobs.containsKey(fileName)){
-                File file = join(CWD,fileName);
+            if (!targetBlobs.containsKey(fileName)) {
+                File file = join(CWD, fileName);
                 restrictedDelete(file);
             }
         }
@@ -701,12 +732,12 @@ private static void writeConflictFile(
 
     }
 
-    public static void branch(String branchName){
+    public static void branch(String branchName) {
 
         // 获取分支文件存放路径
-        File branchFile = join(BRANCHES_DIR,branchName);
+        File branchFile = join(BRANCHES_DIR, branchName);
         // 检查同名分支是否存在
-        if(branchFile.isFile()){
+        if (branchFile.isFile()) {
             System.out.println("A branch with that name already exists.");
             return;
         }
@@ -720,15 +751,15 @@ private static void writeConflictFile(
 
     public static void rmBranch(String branchName) {
         // 1. 检查目标分支是否存在
-        File targetBranch = join(BRANCHES_DIR,branchName);
-        if (!targetBranch.isFile()){
+        File targetBranch = join(BRANCHES_DIR, branchName);
+        if (!targetBranch.isFile()) {
             System.out.println("A branch with that name does not exist.");
             return;
         }
 
         // 2. 检查目标分支是否为当前分支
-        File currentBranch = join(BRANCHES_DIR,getCurrentBranch());
-        if (currentBranch.equals(targetBranch)){
+        File currentBranch = join(BRANCHES_DIR, getCurrentBranch());
+        if (currentBranch.equals(targetBranch)) {
             System.out.println("Cannot remove the current branch.");
             return;
         }
@@ -786,16 +817,16 @@ private static void writeConflictFile(
         }
 
         // 1. 根据 blobId 找到 .gitlet/blobs 中的文件
-        File blobFile = join(BLOBS_DIR,blobId);
+        File blobFile = join(BLOBS_DIR, blobId);
 
         // 2. 读取 Blob 保存的原始文件内容
         byte[] content = readContents(blobFile);
 
         // 1. 找到工作目录中的目标文件
-        File targetFile = join(CWD,fileName);
+        File targetFile = join(CWD, fileName);
 
         // 2. 将刚才读取的 content 写入目标文件
-        writeContents(targetFile,content);
+        writeContents(targetFile, content);
 
     }
 
@@ -808,9 +839,9 @@ private static void writeConflictFile(
         for (String fullId : commitIds) {
             if (fullId.startsWith(prefix)) {
                 // 如果 matchedId 还没有值，就记录 fullId
-                if (matchedId == null){
+                if (matchedId == null) {
                     matchedId = fullId;
-                }else {
+                } else {
                     // 发现第二个匹配项，说明前缀不唯一
                     return null;
                 }
@@ -820,42 +851,52 @@ private static void writeConflictFile(
         return matchedId;
     }
 
-    private static String getCurrentBranch(){
+    private static String getCurrentBranch() {
         /**读取HEAD指向的分支名称*/
-       File currentBranch = join(GITLET_DIR,"HEAD");
-       return readContentsAsString(currentBranch);
+        File currentBranch = join(GITLET_DIR, "HEAD");
+        return readContentsAsString(currentBranch);
     }
 
-    /**根据当前HEAD指向的分支，获取现在的commitId*/
-    private static String getCurrentCommitId(){
-      String currentBranch = getCurrentBranch();
-      File currentBranchPath = join(BRANCHES_DIR,currentBranch);
-      String commitId = readContentsAsString(currentBranchPath);
-      return commitId;
+    /**
+     * 根据当前HEAD指向的分支，获取现在的commitId
+     */
+    private static String getCurrentCommitId() {
+        String currentBranch = getCurrentBranch();
+        File currentBranchPath = join(BRANCHES_DIR, currentBranch);
+        String commitId = readContentsAsString(currentBranchPath);
+        return commitId;
     }
 
-    /** 获取当前commit的具体内容 */
-    private static Commit getCurrentCommit(){
+    /**
+     * 获取当前commit的具体内容
+     */
+    private static Commit getCurrentCommit() {
         String currentCommitId = getCurrentCommitId();
-        File commitFile = join(COMMITS_DIR,currentCommitId);
-        Commit commit = readObject(commitFile,Commit.class);
+        File commitFile = join(COMMITS_DIR, currentCommitId);
+        Commit commit = readObject(commitFile, Commit.class);
         return commit;
     }
 
-    /**将存入磁盘的stage 文件恢复成 object*/
-    private static Stage loadStage(){
-        return readObject(STAGE_FILE,Stage.class);
+    /**
+     * 将存入磁盘的stage 文件恢复成 object
+     */
+    private static Stage loadStage() {
+        return readObject(STAGE_FILE, Stage.class);
     }
 
-    /** 将当前的stage 存入 stage文件中*/
+    /**
+     * 将当前的stage 存入 stage文件中
+     */
     private static void saveStage(Stage stage) {
         // TODO
-        writeObject(STAGE_FILE,stage);
+        writeObject(STAGE_FILE, stage);
     }
 
 
-    /**log 信息的统一输出格式*/
-    private static void printCommit(String commitId,Commit commit) {
+    /**
+     * log 信息的统一输出格式
+     */
+    private static void printCommit(String commitId, Commit commit) {
         System.out.println("===");
         System.out.println("commit " + commitId);
 
@@ -891,13 +932,13 @@ private static void writeConflictFile(
     ) {
 
         // 1. 遍历即将写入的文件
-        for (String fileName:filesToWrite){
+        for (String fileName : filesToWrite) {
 
             // 2. 获取对应的工作目录文件
-            File targetFile = join(CWD,fileName);
+            File targetFile = join(CWD, fileName);
 
             // 3. 判断是否存在未追踪文件冲突
-            if (targetFile.isFile() && !trackedFiles.contains(fileName)){
+            if (targetFile.isFile() && !trackedFiles.contains(fileName)) {
 
                 // 4. 如果存在冲突，返回 true
                 return true;

@@ -6,11 +6,12 @@ import java.io.Serializable;
 import java.util.Date; // TODO: You'll likely use this in this class
 import java.util.HashMap;
 
-/** Represents a gitlet commit object.
+/**
+ * Represents a gitlet commit object.
  *  TODO: It's a good idea to give a description here of what else this Class
  *  does at a high level.
  *
- *  @author willamsc
+ * @author willamsc
  */
 public class Commit implements Serializable {
     /**
@@ -21,18 +22,20 @@ public class Commit implements Serializable {
      * variable is used. We've provided one example for `message`.
      */
 
-    /** The message of this Commit. */
+    /**
+     * The message of this Commit.
+     */
     private String message;
     private Date timeStamp;
     private String parentId;
     private String secondParentId;
-    private HashMap<String,String> blobs;
+    private HashMap<String, String> blobs;
 
     private static final long serialVersionUID = 1L;
 
     /* TODO: fill in the rest of this class. */
     // 专门提供给 initialCommit 的构造方法。
-    public Commit(){
+    public Commit() {
         this.message = "initial commit";
         this.parentId = null;
         this.secondParentId = null;
@@ -41,11 +44,11 @@ public class Commit implements Serializable {
     }
 
     // 提供给普通 Commit 的构造方法。
-    public Commit (
+    public Commit(
             String message,
             String parentId,
-            HashMap<String,String> newBlobs
-    ){
+            HashMap<String, String> newBlobs
+    ) {
         this.message = message;
         this.parentId = parentId;
         this.blobs = new HashMap<>(newBlobs);
@@ -69,17 +72,17 @@ public class Commit implements Serializable {
     }
 
     // 生成commit id 以区分每一次 commit
-    public String getId(){
+    public String getId() {
         return Utils.sha1(Utils.serialize(this));
     }
 
-    public String getBlobId(String fileName){
+    public String getBlobId(String fileName) {
         return blobs.get(fileName);
     }
 
     public HashMap<String, String> getBlobs() {
         // 返回 blobs 的副本
-        HashMap<String,String> map = new HashMap<>(this.blobs);
+        HashMap<String, String> map = new HashMap<>(this.blobs);
         return map;
     }
 
@@ -98,7 +101,7 @@ public class Commit implements Serializable {
         return new Date(this.timeStamp.getTime());
     }
 
-    public String getSecondParentId(){
+    public String getSecondParentId() {
         return secondParentId;
     }
 }

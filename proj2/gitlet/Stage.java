@@ -1,15 +1,16 @@
 package gitlet;
+
 import java.io.Serializable;
 import java.util.HashMap;
 import java.util.HashSet;
 
 public class Stage implements Serializable {
 
-    private HashMap<String,String> additions;
+    private HashMap<String, String> additions;
     private HashSet<String> removal;
     private static final long serialVersionUID = 1L;
 
-    public Stage(){
+    public Stage() {
         this.additions = new HashMap<>();
         this.removal = new HashSet<>();
     }
@@ -17,7 +18,7 @@ public class Stage implements Serializable {
     public void add(String fileName, String blobId) {
 
         // 使用 HashMap 的方法将文件加入 additions
-        this.additions.put(fileName,blobId);
+        this.additions.put(fileName, blobId);
 
     }
 
@@ -37,7 +38,7 @@ public class Stage implements Serializable {
 
     public HashMap<String, String> getAdditions() {
         // 返回 additions 的独立副本
-        return  new HashMap<>(this.additions);
+        return new HashMap<>(this.additions);
     }
 
     public HashSet<String> getRemoval() {
